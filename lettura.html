@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evasione Richieste - TEST</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background-color: #f1f1f1; color: #3e494a; }
+    .container { max-width: 1200px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    h1 { text-align: center; color: #3e494a; margin-bottom: 25px; }
+    h2 { border-bottom: 2px solid #3e494a; padding-bottom: 10px; color: #3e494a; text-align: left; }
+    .action-group { margin-bottom: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    select { padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; outline: none; transition: border-color 0.3s; }
+    button { background-color: #d9534f; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.2s; }
+    button:hover { background-color: #c9302c; }
+    button:disabled { background-color: #999; cursor: not-allowed; }
+    .secondary-btn { background-color: #6c757d; }
+    .secondary-btn:hover { background-color: #5a6268; }
+    .print-btn { background-color: #5bc0de; padding: 8px 10px; }
+    .print-btn:hover { background-color: #31b0d5; }
+    .print-btn svg { width: 16px; height: 16px; fill: currentColor; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; vertical-align: top; word-break: break-word; }
+    th { background-color: #f2f2f2; }
+    td ul { margin: 0; padding-left: 20px; list-style-type: square; }
+    .status { margin-top: 15px; padding: 10px; border-radius: 4px; display: none; }
+    .status-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .status-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .connection-alert { font-weight: bold; border: 2px solid #d9534f; }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    /* Modali */
+    .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(2px); }
+    .modal-content { background-color: #fefefe; margin: 5% auto; padding: 25px; border: none; width: 90%; max-width: 1200px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+    .close-button { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; line-height: 1; margin-top: -5px; }
+    .close-button:hover { color: #333; }
+    
+    .confirm-modal-content { max-width: 450px; margin: 10% auto; text-align: center; }
+    .confirm-modal-content h3 { color: #d9534f; margin-top: 0; font-size: 22px; }
+    .confirm-modal-content p { font-size: 16px; margin: 15px 0; line-height: 1.5; color: #555; }
+    .confirm-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    .confirm-actions button { min-width: 120px; }
+
+    /* Modale di Conflitto (Rosso) */
+    .conflict-modal-content { border-top: 8px solid #d9534f; background-color: #fff8f8; }
+    .conflict-highlight { font-size: 19px !important; font-weight: bold; color: #b52b27 !important; background: #ffe6e6; padding: 12px; border-radius: 6px; border: 1px solid #f5c6cb; }
+
+    /* Modale di Successo (Verde) */
+    .success-modal-content { border-top: 8px solid #28a745; background-color: #f6fff8; }
+    .success-modal-content h3 { color: #218838; font-size: 24px; }
+    .success-highlight { font-size: 17px !important; font-weight: bold; color: #155724 !important; background: #d4edda; padding: 10px; border-radius: 6px; border: 1px solid #c3e6cb; }
+    .success-summary { text-align: left; background: #fff; border: 1px solid #dcdcdc; border-radius: 6px; padding: 12px 15px; margin-top: 15px; font-size: 15px; color: #333; }
+    .success-summary ul { margin: 8px 0 0 0; padding-left: 20px; font-weight: bold; font-size: 16px; }
+    .success-btn { background-color: #28a745; width: 100%; }
+    .success-btn:hover { background-color: #218838; }
+
+    .pib-highlight { background-color: #fffacd; font-weight: bold; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; font-family: 'Courier New', Courier, monospace; font-size: 14pt; }
+      #print-area h2 { text-align: center; border-bottom: 2px dashed #000; margin-bottom: 20px; }
+      #print-area p, #print-area li { margin: 10px 0; }
+      #print-area ul { list-style-type: none; padding-left: 0; }
+      #print-area strong { min-width: 150px; display: inline-block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Evasione Richieste di Magazzino - TEST</h1>
+    <div id="maschera-lettura">
+      <h2>Richieste da evadere</h2>
+      <div class="action-group">
+        <select id="operatoreEvasione" style="background-color: #e2f0d9;">
+          <option value="" disabled selected>👤 Seleziona il tuo nome...</option>
+          <option value="Alessandro">Alessandro</option>
+          <option value="Diego">Diego</option>
+          <option value="Fabio">Fabio</option>
+          <option value="Fabrizio">Fabrizio</option>
+          <option value="Franca D.">Franca D.</option>
+          <option value="Franco M.">Franco M.</option>
+          <option value="Lorenzo">Lorenzo</option>
+          <option value="Luciano">Luciano</option>
+        </select>
+        
+        <button id="refreshButton">Aggiorna Elenco</button>
+        <button id="showArchiveButton" class="secondary-btn">Archivio Giorno</button>
+        <button id="testSoundButton" class="secondary-btn">Test Audio</button>
+      </div>
+      
+      <!-- Banner dedicato per eventuali errori di rete/server -->
+      <div id="connection-alert" class="status status-error connection-alert"></div>
+      <div id="status-lettura" class="status"></div>
+      <div id="dataTable"></div>
+    </div>
+  </div>
+  
+  <!-- Modale Archivio -->
+  <div id="archiveModal" class="modal">
+    <div class="modal-content">
+      <span class="close-button" id="closeArchiveBtn">×</span>
+      <h2>Archivio Richieste di Oggi</h2>
+      <div id="archiveTableContainer">Caricamento archivio...</div>
+    </div>
+  </div>
+
+  <!-- Modale conferma anonima -->
+  <div id="customConfirmModal" class="modal">
+    <div class="modal-content confirm-modal-content">
+      <h3>⚠️ Attenzione</h3>
+      <p>Non hai selezionato il tuo nome dal menu in alto.</p>
+      <p>Vuoi confermare l'evasione procedendo in <strong>forma anonima</strong>?</p>
+      <div class="confirm-actions">
+        <button id="modalCancelBtn" class="secondary-btn">Annulla</button>
+        <button id="modalProceedBtn">Procedi anonimo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale di Conflitto (Rosso) -->
+  <div id="conflictModal" class="modal" style="z-index: 200;">
+    <div class="modal-content confirm-modal-content conflict-modal-content">
+      <h3>🛑 STOP! Richiesta già presa</h3>
+      <p id="conflictMessage" class="conflict-highlight"></p>
+      <p style="font-size: 14px;">Un collega ti ha anticipato di qualche istante. Non andare agli scaffali per questa richiesta.</p>
+      <div class="confirm-actions">
+        <button id="conflictOkBtn" style="width: 100%;">Ho capito</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale di Successo (Verde) -->
+  <div id="successModal" class="modal" style="z-index: 200;">
+    <div class="modal-content confirm-modal-content success-modal-content">
+      <h3>✅ Richiesta presa in carico!</h3>
+      <p id="successOperatorMessage" class="success-highlight"></p>
+      <div id="successDetails" class="success-summary"></div>
+      <div class="confirm-actions">
+        <button id="successOkBtn" class="success-btn">OK, procedo</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-area"></div>
+  <audio id="fallbackSound" style="display:none;" src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA="></audio>
+
+  <script>
+    // ⚠️ INCOLLA QUI L'URL "/exec" DELLA TUA WEB APP GOOGLE APPS SCRIPT
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyKaKj_Gi67zayQmwNHqE9lyIxlsfWOkD6798WQ7HliE26BLyL1xF_W6IW2-kg7eF0dUg/exec';
+
+    const refreshBtn = document.getElementById('refreshButton');
+    const testSoundBtn = document.getElementById('testSoundButton');
+    const showArchiveBtn = document.getElementById('showArchiveButton');
+    const archiveModal = document.getElementById('archiveModal');
+    const closeArchiveBtn = document.getElementById('closeArchiveBtn'); 
+    
+    const customConfirmModal = document.getElementById('customConfirmModal');
+    const modalCancelBtn = document.getElementById('modalCancelBtn');
+    const modalProceedBtn = document.getElementById('modalProceedBtn');
+
+    const conflictModal = document.getElementById('conflictModal');
+    const conflictMessage = document.getElementById('conflictMessage');
+    const conflictOkBtn = document.getElementById('conflictOkBtn');
+
+    const successModal = document.getElementById('successModal');
+    const successOperatorMessage = document.getElementById('successOperatorMessage');
+    const successDetails = document.getElementById('successDetails');
+    const successOkBtn = document.getElementById('successOkBtn');
+
+    const connectionAlert = document.getElementById('connection-alert');
+    
+    let numeroRichiestePrecedenti = 0;
+    let audioContext, isAudioUnlocked = false;
+    let lastDataJson = "";
+    let lastFetchedData = [];
+    
+    let processingIds = [];
+    let confirmedIds = [];
+    let pendingEvasionId = null;
+
+    let pollTimer = null;
+    let isPollingInFlight = false;
+
+    // --- FUNZIONI DI COMUNICAZIONE API ---
+    async function fetchWithTimeout(resource, options = {}, timeout = 15000) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeout);
+      try {
+        return await fetch(resource, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
+    async function callApiGet(action) {
+      const url = `${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`;
+      const response = await fetchWithTimeout(url, { method: 'GET' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const json = await response.json();
+      if (json.status === 'error') throw new Error(json.message);
+      return json.data;
+    }
+
+    async function callApiPost(payload) {
+      const response = await fetchWithTimeout(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }, 20000);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    }
+
+    function showConnectionError(msg) {
+      connectionAlert.textContent = msg;
+      connectionAlert.style.display = 'block';
+    }
+    function hideConnectionError() {
+      connectionAlert.style.display = 'none';
+    }
+
+    function populateArchiveModal(data) {
+      const container = document.getElementById('archiveTableContainer'); 
+      container.innerHTML = ''; 
+      if (!data || data.length === 0) { container.innerHTML = '<p>Nessuna richiesta trovata.</p>'; return; } 
+      const table = document.createElement('table'); 
+      table.innerHTML = `<thead><tr><th>Ora Inserimento</th><th>Sezione</th><th>Operatore</th><th>PIB</th><th>Segnature</th><th>Note</th><th>Evaso da</th><th>Ora Evasione</th></tr></thead><tbody></tbody>`; 
+      const tbody = table.querySelector('tbody'); 
+      data.forEach(item => { 
+        const row = document.createElement('tr'); 
+        if (item.pib === 'Sì') { row.classList.add('pib-highlight'); } 
+        let segnatureHtml = '<ul>'; item.segnature.forEach(s => { segnatureHtml += `<li>${s.segnatura}</li>`; }); segnatureHtml += '</ul>'; 
+        row.innerHTML = `<td>${item.timestampInserimento}</td><td>${item.sezione}</td><td>${item.operatore}</td><td>${item.pib}</td><td>${segnatureHtml}</td><td>${item.note}</td><td><strong>${item.operatoreEvasione}</strong></td><td>${item.timestampLettura}</td>`; 
+        tbody.appendChild(row); 
+      }); 
+      container.appendChild(table);
+    }
+    
+    function displayData(data) {
+      const tableDiv = document.getElementById('dataTable');
+      tableDiv.innerHTML = '';
+      
+      const filteredData = data.filter(item => !confirmedIds.includes(item.idRichiesta.toString()));
+
+      if (filteredData.length === 0) {
+        showStatus('Nessuna richiesta da evadere.', 'success', 'status-lettura', false);
+        return;
+      }
+      hideStatus('status-lettura');
+      const table = document.createElement('table');
+      table.innerHTML = `<thead><tr><th>Ora Inserimento</th><th>Sezione</th><th>Operatore</th><th>PIB</th><th>Segnature</th><th>Note</th><th>Azione</th></tr></thead><tbody></tbody>`;
+      const tbody = table.querySelector('tbody');
+      
+      filteredData.forEach(item => {
+        const idStr = item.idRichiesta.toString();
+        const isProcessing = processingIds.includes(idStr);
+        const row = document.createElement('tr');
+        row.id = `request-${item.idRichiesta}`;
+        if (item.pib === 'Sì') row.classList.add('pib-highlight');
+        
+        let segnatureHtml = '<ul>';
+        item.segnature.forEach(s => { segnatureHtml += `<li>${s.segnatura}</li>`; });
+        segnatureHtml += '</ul>';
+        
+        const btnContent = isProcessing ? '<span class="spinner"></span> Verifica...' : 'Conferma lettura';
+        const btnDisabled = isProcessing ? 'disabled' : '';
+
+        row.innerHTML = `
+          <td>${item.timestampInserimento}</td>
+          <td>${item.sezione}</td>
+          <td>${item.operatore}</td>
+          <td>${item.pib}</td>
+          <td>${segnatureHtml}</td>
+          <td>${item.note}</td>
+          <td style="display: flex; gap: 5px; align-items: center;">
+            <button class="confirm-btn" data-request-id="${item.idRichiesta}" ${btnDisabled}>${btnContent}</button>
+            <button class="print-btn" data-request-id="${item.idRichiesta}" title="Stampa richiesta">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19,8H5C3.89,8,3,8.89,3,10V16H7V20H17V16H21V10C21,8.89,20.1,8,19,8M16,18H8V14H16M19,12C18.45,12,18,11.55,18,11C18,10.45,18.45,10,19,10C19.55,10,20,10.45,20,11C20,11.55,19.55,12,19,12M18,3H6V7H18V3Z" /></svg>
+            </button>
+          </td>`;
+        tbody.appendChild(row);
+      });
+      tableDiv.appendChild(table);
+    }
+    
+    // Polling intelligente: attende la risposta prima di schedulare il controllo successivo
+    async function caricaRichieste(isManual = false) {
+      if (isPollingInFlight) return;
+      isPollingInFlight = true;
+      clearTimeout(pollTimer);
+
+      if (isManual) {
+        refreshBtn.disabled = true;
+        refreshBtn.innerHTML = '<span class="spinner"></span> Aggiorno...';
+      }
+
+      try {
+        const data = await callApiGet('leggiDati');
+        lastFetchedData = data || [];
+        hideConnectionError();
+
+        if (processingIds.length === 0) {
+          const realNum = lastFetchedData.filter(item => !confirmedIds.includes(item.idRichiesta.toString())).length;
+          if (realNum > numeroRichiestePrecedenti) playNotificationSound();
+          numeroRichiestePrecedenti = realNum;
+          
+          const currentDataJson = JSON.stringify(lastFetchedData);
+          if (currentDataJson !== lastDataJson) {
+            displayData(lastFetchedData);
+            lastDataJson = currentDataJson;
+          }
+        }
+      } catch (err) {
+        console.error('Errore aggiornamento:', err);
+        showConnectionError(`⚠️ Connessione con Google interrotta (${err.message}). Nuovo tentativo automatico tra 3 secondi...`);
+      } finally {
+        isPollingInFlight = false;
+        if (isManual) {
+          refreshBtn.disabled = false;
+          refreshBtn.innerHTML = 'Aggiorna Elenco';
+        }
+        pollTimer = setTimeout(() => caricaRichieste(false), 3000);
+      }
+    }
+
+    function mostraConfermaSuccesso(idStr, operatore) {
+      successOperatorMessage.textContent = operatore 
+        ? `Assegnata a: ${operatore}` 
+        : `Assegnata (in forma anonima)`;
+
+      const item = lastFetchedData.find(r => r.idRichiesta.toString() === idStr);
+      successDetails.innerHTML = '';
+
+      if (item) {
+        const pSez = document.createElement('p');
+        pSez.style.margin = '0 0 6px 0';
+        pSez.innerHTML = '<strong>Sezione:</strong> ';
+        pSez.appendChild(document.createTextNode(item.sezione + (item.pib === 'Sì' ? ' (PIB)' : '')));
+        successDetails.appendChild(pSez);
+
+        const pSegTitle = document.createElement('p');
+        pSegTitle.style.margin = '0';
+        pSegTitle.innerHTML = '<strong>Segnature da prelevare:</strong>';
+        successDetails.appendChild(pSegTitle);
+
+        const ul = document.createElement('ul');
+        item.segnature.forEach(s => {
+          const li = document.createElement('li');
+          li.textContent = s.segnatura;
+          ul.appendChild(li);
+        });
+        successDetails.appendChild(ul);
+        successDetails.style.display = 'block';
+      } else {
+        successDetails.style.display = 'none';
+      }
+
+      successModal.style.display = 'block';
+      successOkBtn.focus();
+    }
+
+    async function eseguiEvasione(id, operatore) {
+      const idStr = id.toString();
+      if (processingIds.includes(idStr)) return;
+
+      hideStatus("status-lettura");
+      ensureAudioIsReady(); 
+      
+      processingIds.push(idStr);
+      const row = document.getElementById(`request-${id}`);
+      const btn = row ? row.querySelector('.confirm-btn') : null;
+      
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Verifica...';
+      }
+      
+      try {
+        const res = await callApiPost({
+          action: 'confermaLettura',
+          idRichiesta: id,
+          nomeOperatore: operatore
+        });
+
+        processingIds = processingIds.filter(pid => pid !== idStr);
+
+        if (res.status === 'success') {
+          confirmedIds.push(idStr);
+          if (row) row.remove();
+          const tbody = document.getElementById('dataTable').querySelector('tbody');
+          if (tbody && tbody.rows.length === 0) displayData([]);
+          mostraConfermaSuccesso(idStr, operatore);
+        } else {
+          conflictMessage.textContent = res.message;
+          conflictModal.style.display = 'block';
+          conflictOkBtn.focus();
+          lastDataJson = "";
+          caricaRichieste(false);
+        }
+      } catch (err) {
+        processingIds = processingIds.filter(pid => pid !== idStr);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = 'Conferma lettura';
+        }
+        showStatus("Errore di comunicazione con il server (" + err.message + "). Riprova.", 'error', 'status-lettura', true);
+      }
+    }
+
+    document.getElementById('dataTable').addEventListener('click', e => {
+      const confirmBtn = e.target.closest('.confirm-btn');
+      const printBtn = e.target.closest('.print-btn');
+
+      if (confirmBtn) {
+        const operatoreSelezionato = document.getElementById('operatoreEvasione').value;
+        const id = confirmBtn.dataset.requestId; 
+        
+        if (!operatoreSelezionato) {
+          pendingEvasionId = id;
+          customConfirmModal.style.display = 'block';
+        } else {
+          eseguiEvasione(id, operatoreSelezionato);
+        }
+        return;
+      }
+      
+      if (printBtn) {
+        const id = printBtn.dataset.requestId;
+        const requestData = lastFetchedData.find(r => r.idRichiesta.toString() === id.toString());
+        if (!requestData) return;
+
+        const printArea = document.getElementById('print-area');
+        let segnatureListHtml = '<ul>';
+        requestData.segnature.forEach(s => { segnatureListHtml += `<li>- ${s.segnatura}</li>`; });
+        segnatureListHtml += '</ul>';
+        printArea.innerHTML = `<h2>Richiesta di magazzino</h2><p><strong>Data/Ora:</strong> ${requestData.timestampInserimento}</p><p><strong>Sezione:</strong> ${requestData.sezione}</p><p><strong>Operatore:</strong> ${requestData.operatore || 'N/D'}</p><p><strong>PIB:</strong> ${requestData.pib}</p><p><strong>Note:</strong> ${requestData.note || 'Nessuna'}</p><hr><h3>Segnature:</h3>${segnatureListHtml}`;
+        window.print();
+        printArea.innerHTML = '';
+      }
+    });
+
+    modalCancelBtn.addEventListener('click', () => {
+      customConfirmModal.style.display = 'none';
+      pendingEvasionId = null;
+      const selectMenu = document.getElementById('operatoreEvasione');
+      selectMenu.style.border = "2px solid red";
+      setTimeout(() => selectMenu.style.border = "1px solid #ccc", 3000); 
+    });
+
+    modalProceedBtn.addEventListener('click', () => {
+      customConfirmModal.style.display = 'none';
+      if (pendingEvasionId) {
+        eseguiEvasione(pendingEvasionId, "");
+        pendingEvasionId = null;
+      }
+    });
+
+    conflictOkBtn.addEventListener('click', () => { conflictModal.style.display = 'none'; });
+    successOkBtn.addEventListener('click', () => { successModal.style.display = 'none'; });
+
+    function showStatus(message, type, elementId, autoHide = false) { 
+      const div = document.getElementById(elementId); 
+      div.style.display = 'block'; div.className = `status status-${type}`; div.textContent = message; 
+      if (autoHide) setTimeout(() => div.style.display = 'none', 7000); 
+    } 
+    function hideStatus(elementId) { document.getElementById(elementId).style.display = 'none'; }
+    
+    showArchiveBtn.addEventListener('click', async function() {
+      this.disabled = true;
+      this.innerHTML = '<span class="spinner"></span> Carico...';
+      archiveModal.style.display = 'block';
+      document.getElementById('archiveTableContainer').innerHTML = 'Caricamento archivio...';
+      try {
+        const data = await callApiGet('getDailyArchive');
+        populateArchiveModal(data);
+      } catch (err) {
+        document.getElementById('archiveTableContainer').innerHTML = `<p style="color:#d9534f;">Errore caricamento archivio: ${err.message}</p>`;
+      } finally {
+        this.disabled = false;
+        this.innerHTML = 'Archivio Giorno';
+      }
+    });
+
+    closeArchiveBtn.addEventListener('click', () => archiveModal.style.display = 'none');
+    
+    window.addEventListener('click', (event) => { 
+      if (event.target == archiveModal) archiveModal.style.display = 'none'; 
+      if (event.target == customConfirmModal) {
+        customConfirmModal.style.display = 'none';
+        pendingEvasionId = null;
+      }
+    });
+
+    function ensureAudioIsReady() { if (isAudioUnlocked) return; try { if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)(); if (audioContext.state === 'suspended') audioContext.resume(); isAudioUnlocked = true; } catch(e) {} }
+    function playNotificationSound() { if (!isAudioUnlocked) return; try { if (audioContext && audioContext.state === 'running') { const o = audioContext.createOscillator(), g = audioContext.createGain(); o.connect(g); g.connect(audioContext.destination); o.type = 'sine'; o.frequency.setValueAtTime(800, audioContext.currentTime); g.gain.setValueAtTime(0.7, audioContext.currentTime); o.start(audioContext.currentTime); o.stop(audioContext.currentTime + 0.5); } else { throw new Error("AudioContext not active"); } } catch (error) { try { document.getElementById('fallbackSound').play(); } catch (e) {} } }
+    function testSound() { ensureAudioIsReady(); playNotificationSound(); }
+    
+    document.addEventListener('DOMContentLoaded', () => caricaRichieste(false));
+    testSoundBtn.addEventListener('click', testSound);
+    refreshBtn.addEventListener('click', () => caricaRichieste(true));
+  </script>
+</body>
+</html>

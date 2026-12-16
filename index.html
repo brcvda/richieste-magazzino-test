@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestione Richieste Magazzino - TEST</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background-color: #f1f1f1; color: #3e494a; }
+    .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    h1 { text-align: center; color: #3e494a; margin-bottom: 25px; }
+    h2 { border-bottom: 2px solid #3e494a; padding-bottom: 10px; color: #3e494a; }
+    .form-group, .action-group, .checkbox-group { margin-bottom: 15px; }
+    .checkbox-group { display: flex; align-items: center; }
+    .checkbox-group label { margin-right: 10px; margin-bottom: 0; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; }
+    input[type="text"], select, textarea { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+    textarea { resize: vertical; min-height: 60px; }
+    button, .nav-btn { background-color: #d9534f; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.2s; }
+    button:hover, .nav-btn:hover { background-color: #c9302c; }
+    button:disabled { background-color: #ccc; cursor: not-allowed; }
+    .secondary-btn { background-color: #6c757d; }
+    .secondary-btn:hover { background-color: #5a6268; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; vertical-align: top; word-break: break-word; }
+    th { background-color: #f2f2f2; }
+    td ul { margin: 0; padding-left: 20px; }
+    .nav-btn { text-decoration: none; margin-left: 10px; }
+    .status { margin-top: 15px; padding: 10px; border-radius: 4px; display: none; }
+    .status-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .status-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #segnature-adder { border: 1px solid #e0e0e0; padding: 15px; border-radius: 5px; margin-bottom: 15px; background-color: #fafafa; }
+    #segnature-adder .form-inline { display: flex; align-items: flex-end; gap: 10px; }
+    #segnature-adder .form-inline .form-group { flex-grow: 1; margin-bottom: 0; }
+    #segnature-list { list-style: none; padding: 0; margin-top: 10px; }
+    #segnature-list li { background-color: #e9ecef; padding: 8px 12px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .remove-segnatura-btn { background: none; border: none; color: #d9534f; cursor: pointer; font-weight: bold; font-size: 18px; }
+    .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); }
+    .modal-content { background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 90%; max-width: 1200px; border-radius: 8px; }
+    .close-button { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Richieste di magazzino - TEST</h1>
+    <div id="maschera-inserimento">
+      <h2>Inserisci Nuova Richiesta</h2>
+      <form id="requestForm">
+        <div class="form-group">
+          <label for="sezione">Sezione:</label>
+          <select id="sezione" name="sezione" required>
+            <option value="" disabled selected>-- Seleziona una sezione --</option>
+            <option value="Bancone prestiti">Bancone prestiti</option>
+            <option value="Catalogazione">Catalogazione</option>
+            <option value="Centro sala - 1° piano">Centro sala - 1° piano</option>
+            <option value="Centro sala - 2° piano">Centro sala - 2° piano</option>
+            <option value="Emeroteca">Emeroteca</option>
+            <option value="Fondo valdostano">Fondo valdostano</option>
+            <option value="Ragazzi">Ragazzi</option>
+            <option value="Ufficio acquisti">Ufficio acquisti</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="operatore">Operatore (opzionale):</label><input type="text" id="operatore" name="operatore"></div>
+        
+        <div class="checkbox-group">
+          <label for="pib">Richiesta PIB:</label><input type="checkbox" id="pib" name="pib">
+        </div>
+
+        <div id="segnature-adder">
+          <label>Aggiungi Segnature</label>
+          <div class="form-inline">
+            <div class="form-group"><label for="new-segnatura">Segnatura:</label><input type="text" id="new-segnatura"></div>
+            <button type="button" id="addSegnaturaBtn" class="secondary-btn">Aggiungi</button>
+          </div>
+          <ul id="segnature-list"></ul>
+        </div>
+        
+        <div class="form-group"><label for="note">Note generali (opzionale):</label><textarea id="note" name="note"></textarea></div>
+        
+        <button type="submit" id="submitButton">Invia Richiesta</button>
+      </form>
+      <div id="status-inserimento" class="status"></div>
+    </div>
+    <hr style="margin: 30px 0;">
+    <div id="maschera-lettura">
+      <h2>Richieste da evadere</h2>
+      <div class="action-group">
+        <button id="refreshButton">Aggiorna Elenco</button>
+        <button id="showArchiveButton" class="secondary-btn">Archivio Giorno</button>
+        <a id="goToEvasionePage" href="lettura.html" class="nav-btn" target="_blank">Vai a Evasione Richieste</a>
+      </div>
+      <div id="status-lettura" class="status"></div>
+      <div id="dataTable"></div>
+    </div>
+  </div>
+  
+  <div id="archiveModal" class="modal">
+    <div class="modal-content">
+      <span class="close-button">×</span>
+      <h2>Archivio Richieste di Oggi</h2>
+      <div id="archiveTableContainer">Caricamento archivio...</div>
+    </div>
+  </div>
+
+  <script>
+    // ⚠️ INCOLLA QUI L'URL "/exec" DELLA TUA WEB APP GOOGLE APPS SCRIPT
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyKaKj_Gi67zayQmwNHqE9lyIxlsfWOkD6798WQ7HliE26BLyL1xF_W6IW2-kg7eF0dUg/exec';
+
+    const submitBtn = document.getElementById('submitButton');
+    const refreshBtn = document.getElementById('refreshButton');
+    const addSegnaturaBtn = document.getElementById('addSegnaturaBtn');
+    const segnatureListUI = document.getElementById('segnature-list');
+    const showArchiveBtn = document.getElementById('showArchiveButton');
+    const archiveModal = document.getElementById('archiveModal');
+    const closeModalBtn = archiveModal.querySelector('.close-button');
+    let segnatureList = [];
+    let pollTimer = null;
+
+    // --- FUNZIONI DI COMUNICAZIONE API ---
+    async function fetchWithTimeout(resource, options = {}, timeout = 15000) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeout);
+      try {
+        return await fetch(resource, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
+    async function callApiGet(action) {
+      const url = `${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`;
+      const response = await fetchWithTimeout(url, { method: 'GET' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const json = await response.json();
+      if (json.status === 'error') throw new Error(json.message);
+      return json.data;
+    }
+
+    async function callApiPost(payload) {
+      // Content-Type text/plain evita il preflight OPTIONS (obbligatorio con Google Apps Script)
+      const response = await fetchWithTimeout(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }, 20000);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    }
+
+    function showStatus(message, type, elementId) {
+      const div = document.getElementById(elementId);
+      div.style.display = 'block';
+      div.className = `status status-${type}`;
+      div.textContent = message;
+    }
+    function hideStatus(elementId) {
+      document.getElementById(elementId).style.display = 'none';
+    }
+
+    showArchiveBtn.addEventListener('click', async function() {
+      this.disabled = true;
+      this.innerHTML = '<span class="spinner"></span> Carico...';
+      archiveModal.style.display = 'block';
+      document.getElementById('archiveTableContainer').innerHTML = 'Caricamento archivio...';
+      try {
+        const data = await callApiGet('getDailyArchive');
+        populateArchiveModal(data);
+      } catch (err) {
+        document.getElementById('archiveTableContainer').innerHTML = `<p style="color:#d9534f;">Errore caricamento archivio: ${err.message}</p>`;
+      } finally {
+        this.disabled = false;
+        this.innerHTML = 'Archivio Giorno';
+      }
+    });
+
+    closeModalBtn.addEventListener('click', () => archiveModal.style.display = 'none');
+    window.addEventListener('click', (event) => { if (event.target == archiveModal) archiveModal.style.display = 'none'; });
+
+    function populateArchiveModal(data) {
+      const container = document.getElementById('archiveTableContainer');
+      container.innerHTML = '';
+      if (!data || data.length === 0) { container.innerHTML = '<p>Nessuna richiesta trovata.</p>'; return; }
+      const table = document.createElement('table');
+      table.innerHTML = `<thead><tr><th>Ora Inserimento</th><th>Sezione</th><th>Operatore</th><th>PIB</th><th>Segnature</th><th>Note</th><th>Evaso da</th><th>Ora Evasione</th></tr></thead><tbody></tbody>`;
+      const tbody = table.querySelector('tbody');
+      data.forEach(item => {
+        const row = document.createElement('tr');
+        let segnatureHtml = '<ul>';
+        item.segnature.forEach(s => { segnatureHtml += `<li>${s.segnatura}</li>`; });
+        segnatureHtml += '</ul>';
+        row.innerHTML = `<td>${item.timestampInserimento}</td><td>${item.sezione}</td><td>${item.operatore}</td><td>${item.pib}</td><td>${segnatureHtml}</td><td>${item.note}</td><td><strong>${item.operatoreEvasione}</strong></td><td>${item.timestampLettura}</td>`;
+        tbody.appendChild(row);
+      });
+      container.appendChild(table);
+    }
+
+    function renderSegnatureList() {
+      segnatureListUI.innerHTML = '';
+      segnatureList.forEach((item, index) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${item.segnatura}</span><button type="button" class="remove-segnatura-btn" data-index="${index}">×</button>`;
+        segnatureListUI.appendChild(li);
+      });
+    }
+
+    addSegnaturaBtn.addEventListener('click', () => {
+      const segnaturaInput = document.getElementById('new-segnatura');
+      const segnaturaText = segnaturaInput.value.trim();
+      if (segnaturaText) {
+        segnatureList.push({ segnatura: segnaturaText });
+        renderSegnatureList();
+        segnaturaInput.value = '';
+        segnaturaInput.focus();
+      }
+    });
+
+    segnatureListUI.addEventListener('click', e => {
+      if (e.target && e.target.classList.contains('remove-segnatura-btn')) {
+        const index = parseInt(e.target.dataset.index, 10);
+        segnatureList.splice(index, 1);
+        renderSegnatureList();
+      }
+    });
+
+    document.getElementById('requestForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      if (segnatureList.length === 0) {
+        showStatus('Errore: Devi aggiungere almeno una segnatura.', 'error', 'status-inserimento');
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span> Invio...';
+
+      const requestData = {
+        sezione: document.getElementById('sezione').value,
+        operatore: document.getElementById('operatore').value,
+        note: document.getElementById('note').value,
+        pib: document.getElementById('pib').checked
+      };
+
+      try {
+        const response = await callApiPost({
+          action: 'inserisciRichiesta',
+          requestData: requestData,
+          segnatureList: segnatureList
+        });
+        showStatus(response.message, response.status, 'status-inserimento');
+        if (response.status === 'success') {
+          document.getElementById('requestForm').reset();
+          segnatureList = [];
+          renderSegnatureList();
+          setTimeout(() => hideStatus('status-inserimento'), 5000);
+          caricaRichieste();
+        }
+      } catch (err) {
+        showStatus('Errore di invio: ' + err.message, 'error', 'status-inserimento');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Invia Richiesta';
+      }
+    });
+
+    async function caricaRichieste() {
+      clearTimeout(pollTimer);
+      refreshBtn.disabled = true;
+      refreshBtn.innerHTML = '<span class="spinner"></span> Aggiorno...';
+
+      try {
+        const data = await callApiGet('leggiDati');
+        displayData(data);
+      } catch (err) {
+        showStatus('Errore nel caricamento dati: ' + err.message, 'error', 'status-lettura');
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.innerHTML = 'Aggiorna Elenco';
+        pollTimer = setTimeout(caricaRichieste, 60000);
+      }
+    }
+
+    function displayData(data) {
+      const tableDiv = document.getElementById('dataTable');
+      tableDiv.innerHTML = '';
+      if (!data || data.length === 0) {
+        showStatus('Nessuna richiesta da evadere.', 'success', 'status-lettura');
+        return;
+      }
+      hideStatus('status-lettura');
+      const table = document.createElement('table');
+      table.innerHTML = `<thead><tr><th>Ora Inserimento</th><th>Sezione</th><th>Operatore</th><th>PIB</th><th>Segnature</th><th>Note</th></tr></thead><tbody></tbody>`;
+      const tbody = table.querySelector('tbody');
+      data.forEach(item => {
+        const row = document.createElement('tr');
+        let segnatureHtml = '<ul>';
+        item.segnature.forEach(s => { segnatureHtml += `<li>${s.segnatura}</li>`; });
+        segnatureHtml += '</ul>';
+        row.innerHTML = `<td>${item.timestampInserimento}</td><td>${item.sezione}</td><td>${item.operatore}</td><td>${item.pib}</td><td>${segnatureHtml}</td><td>${item.note}</td>`;
+        tbody.appendChild(row);
+      });
+      tableDiv.appendChild(table);
+    }
+
+    document.addEventListener('DOMContentLoaded', caricaRichieste);
+    refreshBtn.addEventListener('click', caricaRichieste);
+  </script>
+</body>
+</html>
